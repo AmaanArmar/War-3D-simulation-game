@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squares 3D</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="setup">
+ <h1>Squares</h1>
+ <div class="rules">1. Connect dots, claim squares. 2. Pick a capital. 3. Deploy soldiers and conquer. Lose your capital and you're out.</div>
+ <div>Mode</div><div id="mode"></div>
+ <div id="cwrap"><div>Players</div><div id="cnt"></div></div>
+ <div>Tap to change colour</div><div id="chips"></div>
+ <button class="go" id="start">Start</button>
+</div>
+<div id="app"><div id="bar"></div><svg id="g"></svg><svg id="side"></svg><div id="ctl"></div></div>
+<script src="js/game.js"></script>
+<script type="module" src="js/view3d.js"></script>
+</body></html>
