@@ -1,4 +1,4 @@
-// War 3D simulation game: rules, economy, AI and the 2D board/panels.
+// War-3D-simulation-game: rules, economy, AI and the 2D board/panels.
 const $=id=>document.getElementById(id);
 const C=['red','yellow','blue','green'],NM={red:'Red',yellow:'Yellow',blue:'Blue',green:'Green'},N=5;
 let np=2,cols=[...C],G;
