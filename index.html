@@ -1,19 +1,108 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Squares 3D</title>
-<link rel="stylesheet" href="css/style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-</head><body>
-<div id="setup">
- <h1>Squares</h1>
- <div class="rules">1. Connect dots, claim squares. 2. Pick a capital. 3. Deploy soldiers and conquer. Lose your capital and you're out.</div>
- <div>Mode</div><div id="mode"></div>
- <div id="cwrap"><div>Players</div><div id="cnt"></div></div>
- <div>Tap to change colour</div><div id="chips"></div>
- <button class="go" id="start">Start</button>
-</div>
-<div id="app"><div id="bar"></div><svg id="g"></svg><svg id="side"></svg><div id="ctl"></div></div>
-<script src="js/game.js"></script>
-<script type="module" src="js/view3d.js"></script>
-</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>War Simulator 3D</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.169.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <header id="hud" class="hud" hidden>
+      <div id="hud-line-1" class="hud-line-1"></div>
+      <div id="hud-line-2" class="hud-line-2"></div>
+      <div id="hud-line-3" class="hud-line-3"></div>
+    </header>
+
+    <main id="stage" class="stage">
+      <svg id="board-2d" class="board-2d" viewBox="0 0 900 900" aria-label="Squares and capital board"></svg>
+      <div id="board-3d" class="board-3d" hidden></div>
+      <div id="layer-bar" class="layer-bar" hidden>
+        <button type="button" id="btn-layer-down" class="btn-small" aria-label="Lower level">▼</button>
+        <span id="layer-readout" class="layer-readout">Alt 1 / Depth 1</span>
+        <button type="button" id="btn-layer-up" class="btn-small" aria-label="Higher level">▲</button>
+        <button type="button" id="btn-camera-reset" class="btn-small">Reset View</button>
+      </div>
+    </main>
+
+    <section id="panel" class="panel" hidden></section>
+
+    <nav id="controls" class="controls" hidden>
+      <button type="button" id="btn-mode-dep" class="ctrl-btn">Deploy</button>
+      <button type="button" id="btn-mode-mov" class="ctrl-btn">Attack / Move</button>
+      <button type="button" id="btn-mode-bld" class="ctrl-btn">Build</button>
+      <button type="button" id="btn-end-turn" class="ctrl-btn btn-primary">End turn</button>
+    </nav>
+  </div>
+
+  <!-- Setup & Game Over Overlay -->
+  <div id="setup-overlay" class="overlay">
+    <div class="setup-card">
+      <h1 class="setup-title">Squares</h1>
+      <p class="setup-rules">
+        1. Connect dots, claim squares. 2. Pick a capital. 3. Deploy soldiers and conquer. Lose your capital and you're out.
+      </p>
+
+      <div class="setup-group">
+        <div class="setup-label">Mode</div>
+        <div class="mode-stack">
+          <button type="button" class="mode-btn active" data-mode="friend">Friend (same phone)</button>
+          <button type="button" class="mode-btn" data-mode="easy">vs Computer · Easy</button>
+          <button type="button" class="mode-btn" data-mode="gemini">vs Gemini · Hard</button>
+          <button type="button" class="mode-btn" data-mode="claude">vs Claude · Hard</button>
+        </div>
+      </div>
+
+      <div id="player-count-row" class="setup-group">
+        <div class="setup-label">Players</div>
+        <div class="seg-row">
+          <button type="button" class="seg-btn" data-count="2">2</button>
+          <button type="button" class="seg-btn" data-count="3">3</button>
+          <button type="button" class="seg-btn active" data-count="4">4</button>
+        </div>
+      </div>
+
+      <div id="ai-config-box" class="setup-group" hidden>
+        <div class="setup-label">AI Connection (Optional Key or Manual JSON)</div>
+        <input id="ai-api-key" type="password" class="text-input" placeholder="Paste API key (saved locally only)" autocomplete="off" />
+        <label class="checkbox-row">
+          <input id="ai-manual-json" type="checkbox" />
+          <span>Manual chat copy/paste mode (no API key needed)</span>
+        </label>
+      </div>
+
+      <div class="setup-group">
+        <div class="setup-label">Tap to change colour</div>
+        <div id="color-chips" class="chips-list"></div>
+      </div>
+
+      <button type="button" id="btn-start-game" class="btn-primary btn-start">Start</button>
+    </div>
+  </div>
+
+  <!-- Manual AI Turn Modal -->
+  <div id="ai-modal" class="modal" hidden>
+    <div class="modal-card">
+      <h2 id="ai-modal-title" class="modal-title">AI Turn</h2>
+      <p class="modal-hint">Copy the prompt below into Gemini/Claude, then paste the JSON reply back here.</p>
+      <textarea id="ai-prompt-box" class="code-area" rows="6" readonly></textarea>
+      <div class="modal-actions">
+        <button type="button" id="btn-copy-ai-prompt" class="btn-small">Copy Prompt</button>
+      </div>
+      <textarea id="ai-reply-box" class="code-area" rows="5" placeholder='Paste JSON like {"deploy":[],"build":[],"spawn":[],"tanks":[],"moves":[]}'></textarea>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-ai-modal" class="btn-small">Use Easy Fallback</button>
+        <button type="button" id="btn-apply-ai-json" class="btn-primary btn-small">Apply JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="state.js"></script>
+  <script src="rules.js"></script>
+  <script src="scene3d.js"></script>
+  <script src="ai.js"></script>
+</body>
+</html>
+
