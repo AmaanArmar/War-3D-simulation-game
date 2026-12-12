@@ -1,3 +1,287 @@
+:root {
+  --bg: #f4f4f6;
+  --fg: #1b1b22;
+  --mut: #777;
+  --line: rgba(0, 0, 0, 0.08);
+  --dot: #3a3a44;
+  --card: #fff;
+  --bd: #d8d8de;
+  --neu: #e4e4ea;
+  --sea: #bfe0f7;
+
+  --c-red: #e5484d;
+  --c-yellow: #f5b800;
+  --c-blue: #2f7df6;
+  --c-green: #2fb56a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101015;
+    --fg: #eee;
+    --mut: #999;
+    --line: rgba(255, 255, 255, 0.08);
+    --dot: #d0d0d8;
+    --card: #1b1b24;
+    --bd: #33333f;
+    --neu: #cfcfd6;
+    --sea: #173a5c;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #101015;
+  --fg: #eee;
+  --mut: #999;
+  --line: rgba(255, 255, 255, 0.08);
+  --dot: #d0d0d8;
+  --card: #1b1b24;
+  --bd: #33333f;
+  --neu: #cfcfd6;
+  --sea: #173a5c;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  overflow: hidden;
+}
+
+.app {
+  width: 100%;
+  height: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+}
+
+.hud {
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.hud-line-1 {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.hud-line-2 {
+  font-size: 13px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+
+.hud-line-3 {
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.board-2d {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  touch-action: manipulation;
+}
+
+.board-3d {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.layer-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+
+.layer-readout {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 96px;
+  text-align: center;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 10px;
+  flex-shrink: 0;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.panel-sub {
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 3px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+
+button.active,
+button.selected {
+  border-color: var(--fg);
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-small {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+  font-weight: 600;
+}
+
+.overlay,
+.modal {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.modal {
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 30;
+}
+
+.setup-card,
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.setup-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.setup-rules {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.setup-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.setup-label {
+  font-size: 12px;
+  color: var(--mut);
+  font-weight: 600;
+}
+
+.mode-stack {
+  width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mode-btn {
+  width: 100%;
+}
+
 .maintenance-btn {
   display: flex;
   flex-direction: column;
@@ -18,3 +302,80 @@
   color: var(--mut);
   border: 1px solid var(--bd);
 }
+
+.seg-row {
+  display: flex;
+  gap: 8px;
+}
+
+.chips-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.color-chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 2px solid var(--fg);
+}
+
+.btn-start {
+  width: 230px;
+  margin-top: 4px;
+}
+
+.text-input,
+.code-area {
+  width: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.modal-actions {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.slider-row input[type="range"] {
+  flex: 1;
+  }
+  
