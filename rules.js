@@ -688,4 +688,93 @@ function moveOrAttackPlane(planeId, tr, tc, desiredAlt) {
             o.owner !== pl.owner &&
             o.r === tr &&
             o.c === tc &&
-            Math.max(Math.abs(pl.r - o.r
+            Math.max(Math.abs(pl.r - o.r) Math.abs(pl.c - o.c), Math.abs(pl.z - o.z)) <= 1
+        );
+        if (enemyPlane) {
+          pl.a = false;
+          enemyPlane.hp -= 2;
+          if (enemyPlane.hp <= 0) {
+            gameState.planes = gameState.planes.filter((x) => x.id !== enemyPlane.id);
+            gameState.resources[pl.owner].coins += CONSTANTS.REWARDS.navy_or_air;
+          }
+          renderAll();
+          return true;
+        }
+
+        const enemyShip = gameState.seaUnits.find(
+          (o) => o.type === "ship" && o.owner !== pl.owner && o.r === tr && o.c === tc
+        );
+        if (enemyShip) {
+          pl.a = false;
+          enemyShip.hp -= CONSTANTS.UNITS.striker.damage;
+          if (enemyShip.hp <= 0) {
+            gameState.seaUnits = gameState.seaUnits.filter((x) => x.id !== enemyShip.id);
+            gameState.resources[pl.owner].coins += CONSTANTS.REWARDS.navy_or_air;
+          }
+          renderAll();
+          return true;
+        }
+
+        const lr = tr - CONSTANTS.ISLAND_OFFSET;
+        const lc = tc - CONSTANTS.ISLAND_OFFSET;
+        if (lr >= 0 && lr < 5 && lc >= 0 && lc < 5) {
+          const land = gameState.boxes[lr][lc];
+          if (land.owner !== -1 && land.owner !== pl.owner) {
+            pl.a = false;
+            applyDamageToLand(pl.owner, land, CONSTANTS.UNITS.striker.damage, false);
+            renderAll();
+            return true;
+          }
+        }
+      }
+    } else if (pl.type === "bomber") {
+      if (tr === pl.r && tc === pl.c) {
+        const lr = tr - CONSTANTS.ISLAND_OFFSET;
+        const lc = tc - CONSTANTS.ISLAND_OFFSET;
+        if (lr >= 0 && lr < 5 && lc >= 0 && lc < 5) {
+          const land = gameState.boxes[lr][lc];
+          if (land.owner !== -1 && land.owner !== pl.owner) {
+            pl.a = false;
+            applyDamageToLand(pl.owner, land, CONSTANTS.UNITS.bomber.damage, true, 0);
+            renderAll();
+            return true;
+          }
+        }
+        const enemyShip = gameState.seaUnits.find(
+          (o) => o.type === "ship" && o.owner !== pl.owner && o.r === tr && o.c === tc
+        );
+        if (enemyShip) {
+          pl.a = false;
+          enemyShip.hp -= CONSTANTS.UNITS.bomber.damage;
+          if (enemyShip.hp <= 0) {
+            gameState.seaUnits = gameState.seaUnits.filter((x) => x.id !== enemyShip.id);
+            gameState.resources[pl.owner].coins += CONSTANTS.REWARDS.navy_or_air;
+          }
+          renderAll();
+          return true;
+        }
+      }
+    }
+  }
+
+  const cost = Math.max(Math.abs(pl.r - tr), Math.abs(pl.c - tc), Math.abs(pl.z - nz));
+  const taken = gameState.planes.some((o) => o.id !== pl.id && o.r === tr && o.c === tc && o.z === nz);
+  if (cost >= 1 && cost <= pl.m && !taken) {
+    pl.m -= cost;
+    pl.r = tr;
+    pl.c = tc;
+    pl.z = nz;
+    renderAll();
+    return true;
+  }
+  return false;
+}
+
+function activateAfterburner(planeId) {
+  const pl = gameState.planes.find((x) => x.id === planeId);
+  if (!pl || pl.owner !== gameState.currentPlayer || pl.cd > 0) return false;
+  pl.m += CONSTANTS.UNITS[pl.type].moves;
+  pl.cd = CONSTANTS.AFTERBURNER_COOLDOWN;
+  renderAll();
+  return true;
+              }
