@@ -13,4 +13,4 @@ Turn-based strategy game with:
 - `scene3d.js`
 - `ai.js`
 - `README.md`
-- 
+- `etc'
