@@ -40,12 +40,12 @@
   <!-- Setup & Game Over Overlay -->
   <div id="setup-overlay" class="overlay">
     <div class="setup-card">
-      <h1 class="setup-title">Squares</h1>
-      <p class="setup-rules">
+      <h1 id="setup-title" class="setup-title">Squares</h1>
+      <p id="setup-rules" class="setup-rules">
         1. Connect dots, claim squares. 2. Pick a capital. 3. Deploy soldiers and conquer. Lose your capital and you're out.
       </p>
 
-      <div class="setup-group">
+      <div id="setup-options" class="setup-group">
         <div class="setup-label">Mode</div>
         <div class="mode-stack">
           <button type="button" class="mode-btn active" data-mode="friend">Friend (same phone)</button>
@@ -61,20 +61,20 @@
           </button>
           <!-- MAINTENANCE_MODE_END -->
         </div>
-      </div>
 
-      <div id="player-count-row" class="setup-group">
-        <div class="setup-label">Players</div>
-        <div class="seg-row">
-          <button type="button" class="seg-btn" data-count="2">2</button>
-          <button type="button" class="seg-btn" data-count="3">3</button>
-          <button type="button" class="seg-btn active" data-count="4">4</button>
+        <div id="player-count-row" class="setup-group">
+          <div class="setup-label">Players</div>
+          <div class="seg-row">
+            <button type="button" class="seg-btn" data-count="2">2</button>
+            <button type="button" class="seg-btn" data-count="3">3</button>
+            <button type="button" class="seg-btn active" data-count="4">4</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setup-group">
-        <div class="setup-label">Tap to change colour</div>
-        <div id="color-chips" class="chips-list"></div>
+        <div class="setup-group">
+          <div class="setup-label">Tap to change colour</div>
+          <div id="color-chips" class="chips-list"></div>
+        </div>
       </div>
 
       <button type="button" id="btn-start-game" class="btn-primary btn-start">Start</button>
@@ -85,5 +85,6 @@
   <script src="rules.js"></script>
   <script src="scene3d.js"></script>
   <script src="ai.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
