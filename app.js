@@ -57,7 +57,6 @@ function cyclePlayerColor(playerSlot, activeCount) {
       setupDraft.colors[playerSlot] = candidate;
       return;
     } else {
-      // Swap colours so every active player keeps a distinct colour
       const previous = setupDraft.colors[playerSlot];
       setupDraft.colors[playerSlot] = candidate;
       setupDraft.colors[usedBySlot] = previous;
@@ -174,7 +173,6 @@ function renderHUD() {
   }
   hud.hidden = false;
 
-  const cur = gameState.players[gameState.currentPlayer];
   const colorHex = getColorHex(gameState.currentPlayer);
   const label = getPlayerLabel(gameState.currentPlayer);
 
@@ -189,16 +187,13 @@ function renderHUD() {
     const inc = computeIncomePerTurn(gameState.currentPlayer);
     const coinInc = computeCoinIncome(gameState.currentPlayer);
     l1.innerHTML = `<span style="color:${colorHex}">●</span> ${label} — War Phase`;
-    l2.textContent = `Points: ${res.points} (+${inc}/turn) · Coins: ${res.coins} (+${coinInc}/turn)`;
-    l3.textContent = "3D Column Control: claiming a square claims its land, air column above, and water column below.";
+    l3.textContent = `Points: ${res.points} (+${inc}/turn) · Coins: ${res.coins} (+${coinInc}/turn) · Land + air + water column control`;
   } else if (gameState.phase === "over") {
     l1.textContent =
       gameState.winner >= 0 ? `${getPlayerLabel(gameState.winner)} wins!` : "Game Over";
-    l2.textContent = "";
     l3.textContent = "Tap Play Again to start a new match.";
   }
 
-  // Scoreboard line across players
   const parts = gameState.players.map((p) => {
     let owned = 0;
     for (let r = 0; r < 5; r++) {
@@ -227,10 +222,8 @@ function render2DBoard() {
   if (!svg) return;
   svg.innerHTML = "";
 
-  // Outer 9x9 sea backdrop
   svg.appendChild(createSvgEl("rect", { x: 0, y: 0, width: 900, height: 900, rx: 18, fill: "#cde7fa" }));
 
-  // Subtle sea wave lines outside the 5x5 land island
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
       const onIsland = r >= 2 && r <= 6 && c >= 2 && c <= 6;
@@ -250,7 +243,6 @@ function render2DBoard() {
     }
   }
 
-  // Central 5x5 land island (x: 200..700, y: 200..700, step = 100)
   const origin = 200;
   const step = 100;
 
@@ -260,33 +252,29 @@ function render2DBoard() {
       const x = origin + c * step;
       const y = origin + r * step;
 
-      let fill = "#fbfbfd";
-      if (box.owner !== -1) {
-        fill = getColorHex(box.owner);
-      }
-
       const cell = createSvgEl("rect", {
         x,
         y,
         width: step,
         height: step,
-        fill,
-        "fill-opacity": box.owner === -1 ? 0.95 : 0.28,
-        stroke: "rgba(0,0,0,0.08)",
-        "stroke-width": 1
+        fill: box.owner === -1 ? "#fbfbfd" : getColorHex(box.owner),
+        "fill-opacity": box.owner === -1 ? 0.96 : 0.3,
+        stroke: "rgba(0,0,0,0.14)",
+        "stroke-width": 1.5,
+        "stroke-dasharray": "5 5"
       });
 
       if (gameState.phase === "cap" && box.owner === gameState.currentPlayer && !box.cap) {
         cell.style.cursor = "pointer";
         cell.setAttribute("stroke", getColorHex(gameState.currentPlayer));
         cell.setAttribute("stroke-width", 3);
+        cell.removeAttribute("stroke-dasharray");
         cell.addEventListener("click", () => {
           if (!gameState.busy) pickCapital(r, c);
         });
       }
       svg.appendChild(cell);
 
-      // Show soldiers & HP once in capital or war phase
       if (box.owner !== -1 && (gameState.phase === "cap" || gameState.phase === "war")) {
         const badge = createSvgEl("text", {
           x: x + step / 2,
@@ -313,7 +301,6 @@ function render2DBoard() {
     }
   }
 
-  // Draw claimed horizontal & vertical edges + tappable hit targets during draw phase
   const canTapEdges =
     gameState.phase === "draw" &&
     !gameState.busy &&
@@ -345,7 +332,7 @@ function render2DBoard() {
           x2,
           y2: y1,
           stroke: "transparent",
-          "stroke-width": 26,
+          "stroke-width": 28,
           style: "cursor:pointer"
         });
         hit.addEventListener("click", () => claimEdge("h", r, c));
@@ -380,7 +367,7 @@ function render2DBoard() {
           x2: x1,
           y2,
           stroke: "transparent",
-          "stroke-width": 26,
+          "stroke-width": 28,
           style: "cursor:pointer"
         });
         hit.addEventListener("click", () => claimEdge("v", r, c));
@@ -389,15 +376,14 @@ function render2DBoard() {
     }
   }
 
-  // Grid dots (6x6 on the 5x5 island)
   for (let r = 0; r < 6; r++) {
     for (let c = 0; c < 6; c++) {
       svg.appendChild(
         createSvgEl("circle", {
           cx: origin + c * step,
           cy: origin + r * step,
-          r: 7,
-          fill: "#3a3a44"
+          r: 8,
+          fill: "#2f2f38"
         })
       );
     }
@@ -638,3 +624,4 @@ document.addEventListener("DOMContentLoaded", () => {
   bindWarButtons();
   renderAll();
 });
+  
