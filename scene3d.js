@@ -1,116 +1,3 @@
-// War 3D view: draws the game state (window.SQ.G) as a see-through cube.
-
-let threeScene = null;
-let threeCamera = null;
-let threeRenderer = null;
-let orbitControls = null;
-let dynamic3DGroup = null;
-let static3DGroup = null;
-let raycaster = null;
-let pointerDownPos = { x: 0, y: 0 };
-
-function init3DScene() {
-  const container = document.getElementById("board-3d");
-  if (!container || threeRenderer || typeof THREE === "undefined") return;
-
-  threeScene = new THREE.Scene();
-  const width = Math.max(container.clientWidth, 240);
-  const height = Math.max(container.clientHeight, 240);
-
-  threeCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 120);
-  threeCamera.position.set(0, 12.5, 13.5);
-
-  threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  threeRenderer.setSize(width, height);
-  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  container.innerHTML = "";
-  container.appendChild(threeRenderer.domElement);
-
-  if (THREE.OrbitControls) {
-    orbitControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
-    orbitControls.enableDamping = true;
-    orbitControls.target.set(0, 0.5, 0);
-  }
-
-  const ambient = new THREE.AmbientLight(0xffffff, 0.85);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-  dirLight.position.set(8, 16, 10);
-  threeScene.add(ambient, dirLight);
-
-  static3DGroup = new THREE.Group();
-  dynamic3DGroup = new THREE.Group();
-  threeScene.add(static3DGroup, dynamic3DGroup);
-
-  buildTransparentDotCube();
-
-  raycaster = new THREE.Raycaster();
-  threeRenderer.domElement.addEventListener("pointerdown", (e) => {
-    pointerDownPos = { x: e.clientX, y: e.clientY };
-  });
-  threeRenderer.domElement.addEventListener("pointerup", (e) => {
-    const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-    if (moved < 8) handle3DTap(e);
-  });
-
-  window.addEventListener("resize", resize3DScene);
-  animate3DLoop();
-}
-
-function resize3DScene() {
-  const container = document.getElementById("board-3d");
-  if (!container || !threeRenderer || !threeCamera) return;
-  const w = Math.max(container.clientWidth, 240);
-  const h = Math.max(container.clientHeight, 240);
-  threeCamera.aspect = w / h;
-  threeCamera.updateProjectionMatrix();
-  threeRenderer.setSize(w, h);
-}
-
-function reset3DCamera() {
-  if (!threeCamera || !orbitControls) return;
-  threeCamera.position.set(0, 12.5, 13.5);
-  orbitControls.target.set(0, 0.5, 0);
-  orbitControls.update();
-}
-
-function buildTransparentDotCube() {
-  static3DGroup.clear();
-  const cellSize = 1.0;
-  const yStep = 0.65;
-  const half = 4.5;
-
-  // Hollow wireframe boundary for the 9x9x11 cube
-  const boxGeo = new THREE.BoxGeometry(9 * cellSize, 10 * yStep, 9 * cellSize);
-  const edgesGeo = new THREE.EdgesGeometry(boxGeo);
-  const wireMat = new THREE.LineBasicMaterial({ color: 0x6b7280, transparent: true, opacity: 0.25 });
-  const wireBox = new THREE.LineSegments(edgesGeo, wireMat);
-  wireBox.position.set(0, 2 * yStep, 0);
-  static3DGroup.add(wireBox);
-
-  // See-through grid dots across air (y = 1..7), surface (y = 0), and depth (y = -1..-3)
-  const dotPositions = [];
-  for (let iy = -3; iy <= 7; iy++) {
-    for (let r = 0; r <= 9; r++) {
-      for (let c = 0; c <= 9; c++) {
-        if (iy === 0 || r % 3 === 0 || c % 3 === 0) {
-          dotPositions.push(c * cellSize - half, iy * yStep, r * cellSize - half);
-        }
-      }
-    }
-  }
-  const dotGeo = new THREE.BufferGeometry();
-  dotGeo.setAttribute("position", new THREE.Float32BufferAttribute(dotPositions, 3));
-  const dotMat = new THREE.PointsMaterial({ color: 0x111318, size: 0.085, transparent: true, opacity: 0.72 });
-  static3DGroup.add(new THREE.Points(dotGeo, dotMat));
-}
-
-function clearGroup(group) {
-  while (group.children.length > 0) {
-    const child = group.children[0];
-    group.remove(child);
-  }
-}
-
 function rebuild3DEntities() {
   if (!dynamic3DGroup || typeof THREE === "undefined") return;
   clearGroup(dynamic3DGroup);
@@ -122,7 +9,17 @@ function rebuild3DEntities() {
     document.documentElement.getAttribute("data-theme") === "dark" ||
     (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
-  // 9x9 surface layer (water ring + 5x5 island)
+  // Subtle translucent water sheet at depth -1 representing lower water zone
+  const deepWaterGeo = new THREE.BoxGeometry(8.8, 0.08, 8.8);
+  const deepWaterMat = new THREE.MeshLambertMaterial({
+    color: isDark ? 0x102a43 : 0x60a5fa,
+    transparent: true,
+    opacity: 0.16
+  });
+  const deepWaterMesh = new THREE.Mesh(deepWaterGeo, deepWaterMat);
+  deepWaterMesh.position.set(0, -1.5 * yStep, 0);
+  dynamic3DGroup.add(deepWaterMesh);
+
   for (let sr = 0; sr < 9; sr++) {
     for (let sc = 0; sc < 9; sc++) {
       const wx = sc * cellSize - half + 0.5;
@@ -130,11 +27,12 @@ function rebuild3DEntities() {
       const isLand = sr >= 2 && sr <= 6 && sc >= 2 && sc <= 6;
 
       if (!isLand) {
+        // Sea tile (unclaimable neutral water)
         const waterGeo = new THREE.BoxGeometry(0.96, 0.14, 0.96);
         const waterMat = new THREE.MeshLambertMaterial({
-          color: isDark ? 0x173a5c : 0x7cc4f5,
+          color: isDark ? 0x173a5c : 0x5bb8f5,
           transparent: true,
-          opacity: 0.42
+          opacity: 0.45
         });
         const wMesh = new THREE.Mesh(waterGeo, waterMat);
         wMesh.position.set(wx, -0.07, wz);
@@ -144,8 +42,11 @@ function rebuild3DEntities() {
         const lr = sr - 2;
         const lc = sc - 2;
         const box = gameState.boxes[lr][lc];
-        const baseColor = box.owner === -1 ? 0xd9c58a : new THREE.Color(getColorHex(box.owner)).getHex();
-        const opacity = box.owner === -1 ? 0.55 : box.t === 0 ? 0.45 : 0.85;
+
+        // Land surface: earthy brown/green when unclaimed, owner's colour when claimed
+        const baseColor =
+          box.owner === -1 ? 0x8b6f47 : new THREE.Color(getColorHex(box.owner)).getHex();
+        const opacity = box.owner === -1 ? 0.72 : box.t === 0 ? 0.55 : 0.88;
 
         const landGeo = new THREE.BoxGeometry(0.94, 0.28, 0.94);
         const landMat = new THREE.MeshLambertMaterial({
@@ -157,6 +58,32 @@ function rebuild3DEntities() {
         lMesh.position.set(wx, 0.14, wz);
         lMesh.userData = { pickType: "land", r: lr, c: lc };
         dynamic3DGroup.add(lMesh);
+
+        // Claimed territory vertical column (air above + water below)
+        if (box.owner !== -1) {
+          const ownerHex = new THREE.Color(getColorHex(box.owner)).getHex();
+          const colHeight = 7 * yStep;
+          const colGeo = new THREE.BoxGeometry(0.86, colHeight, 0.86);
+          const colEdges = new THREE.EdgesGeometry(colGeo);
+          const colLine = new THREE.LineSegments(
+            colEdges,
+            new THREE.LineBasicMaterial({ color: ownerHex, transparent: true, opacity: 0.35 })
+          );
+          colLine.position.set(wx, 0.28 + colHeight / 2, wz);
+          dynamic3DGroup.add(colLine);
+
+          const airTint = new THREE.Mesh(
+            new THREE.BoxGeometry(0.84, colHeight, 0.84),
+            new THREE.MeshBasicMaterial({
+              color: isDark ? 0xe2e8f0 : 0xffffff,
+              transparent: true,
+              opacity: 0.04,
+              depthWrite: false
+            })
+          );
+          airTint.position.set(wx, 0.28 + colHeight / 2, wz);
+          dynamic3DGroup.add(airTint);
+        }
 
         // Capital fortress mesh
         if (box.cap) {
@@ -232,38 +159,5 @@ function rebuild3DEntities() {
     planeMesh.userData = { pickType: "plane", id: pl.id, r: pl.r, c: pl.c };
     dynamic3DGroup.add(planeMesh);
   }
-}
-
-function handle3DTap(event) {
-  if (gameState.busy || gameState.phase !== "war") return;
-  const curPlayer = gameState.players[gameState.currentPlayer];
-  if (curPlayer && curPlayer.isAI) return;
-  if (!threeRenderer || !threeCamera || !dynamic3DGroup) return;
-
-  const rect = threeRenderer.domElement.getBoundingClientRect();
-  const ndc = new THREE.Vector2(
-    ((event.clientX - rect.left) / rect.width) * 2 - 1,
-    -((event.clientY - rect.top) / rect.height) * 2 + 1
-  );
-  raycaster.setFromCamera(ndc, threeCamera);
-  const hits = raycaster.intersectObjects(dynamic3DGroup.children, false);
-  if (!hits.length) return;
-
-  const data = hits[0].object.userData || {};
-  if (data.pickType === "land") {
-    onBoardLandTap(data.r, data.c);
-  } else if (data.pickType === "sea" || data.pickType === "seaUnit") {
-    onBoardSeaTap(data.r, data.c, data.id || null);
-  } else if (data.pickType === "plane") {
-    onBoardPlaneTap(data.r, data.c, data.id || null);
-  }
-}
-
-function animate3DLoop() {
-  requestAnimationFrame(animate3DLoop);
-  if (orbitControls) orbitControls.update();
-  if (threeRenderer && threeScene && threeCamera) {
-    threeRenderer.render(threeScene, threeCamera);
-  }
-       }
- 
+            }
+            
